@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Band Name Veto</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #0a0a0a; color: #e8e0d0; font-family: 'Courier New', monospace; min-height: 100vh; }
+  button { font-family: 'Courier New', monospace; cursor: pointer; }
+  input, textarea { font-family: 'Courier New', monospace; }
+
+  .page-center { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 32px; }
+  .card { max-width: 500px; width: 100%; }
+  .label { font-size: 11px; letter-spacing: 5px; color: #c0392b; text-transform: uppercase; margin-bottom: 8px; }
+  .title { font-size: 34px; font-weight: bold; letter-spacing: -1px; margin-bottom: 8px; }
+  .sub { font-size: 13px; color: #555; line-height: 1.7; margin-bottom: 8px; }
+  .hint { font-size: 12px; color: #333; line-height: 1.7; margin-bottom: 36px; }
+  .section-label { font-size: 10px; letter-spacing: 3px; color: #444; text-transform: uppercase; margin-bottom: 12px; }
+  .mb8 { margin-bottom: 8px; }
+  .mb16 { margin-bottom: 16px; }
+  .mb20 { margin-bottom: 20px; }
+  .mb28 { margin-bottom: 28px; }
+
+  .inp { background: #111; border: 1px solid #222; color: #e8e0d0; padding: 11px 14px; font-size: 14px; width: 100%; outline: none; }
+  .inp:focus { border-color: #333; }
+
+  .btn-primary { width: 100%; padding: 16px; background: #c0392b; border: none; color: #fff; font-size: 13px; letter-spacing: 3px; text-transform: uppercase; font-weight: bold; }
+  .btn-primary:hover { background: #a93226; }
+  .btn-primary:disabled { opacity: 0.4; cursor: default; }
+  .btn-ghost { background: transparent; border: 1px solid #1e1e1e; color: #444; font-size: 11px; letter-spacing: 1px; text-transform: uppercase; cursor: pointer; padding: 8px 12px; }
+  .btn-ghost:hover { border-color: #333; color: #666; }
+  .btn-count { padding: 10px 24px; background: transparent; border: 1px solid #2a2a2a; color: #555; font-size: 16px; font-weight: bold; }
+  .btn-count:hover { border-color: #444; color: #888; }
+  .btn-count.active { background: #c0392b; border-color: #c0392b; color: #fff; }
+  .btn-tab { background: transparent; border: 1px solid #222; color: #555; font-size: 11px; letter-spacing: 2px; text-transform: uppercase; cursor: pointer; padding: 8px 16px; }
+  .btn-tab.active { border-color: #c0392b; color: #c0392b; }
+
+  .player-row { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+  .dot { display: inline-block; border-radius: 50%; flex-shrink: 0; }
+
+  .upload-zone { border: 1px dashed #222; padding: 28px 24px; text-align: center; cursor: pointer; color: #555; font-size: 13px; }
+  .upload-zone:hover { border-color: #444; color: #888; }
+  .upload-hint { font-size: 11px; color: #333; margin-top: 6px; }
+  .name-count { font-size: 11px; color: #333; margin-top: 6px; }
+
+  .header { border-bottom: 3px solid #1a1a1a; padding: 16px 24px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; position: sticky; top: 0; background: #0a0a0a; z-index: 10; }
+  .action-bar { padding: 12px 24px; background: #0d0d0d; border-bottom: 1px solid #161616; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .names-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 1px; background: #111; margin: 1px; }
+  .name-cell { background: #0d0d0d; padding: 15px 18px; min-height: 60px; display: flex; flex-direction: column; justify-content: center; border-left: 3px solid transparent; transition: background 0.12s, border-color 0.12s; cursor: pointer; }
+  .name-cell.vetoed { background: #080808; cursor: default; }
+  .name-cell.locked { cursor: default; }
+  .name-text { font-size: 14px; color: #c8c0b0; letter-spacing: 0.3px; line-height: 1.3; }
+  .name-text.struck { text-decoration: line-through; color: #252525; }
+  .veto-by { font-size: 10px; letter-spacing: 1px; margin-top: 4px; text-transform: uppercase; }
+
+  .players-status { display: flex; gap: 20px; flex-wrap: wrap; }
+  .player-status { display: flex; flex-direction: column; align-items: center; }
+  .player-dots { display: flex; gap: 4px; margin-top: 5px; }
+
+  .veto-log { padding: 16px 24px; border-top: 1px solid #0e0e0e; }
+  .veto-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .veto-chip { font-size: 11px; color: #222; background: #0d0d0d; padding: 4px 10px; }
+
+  .next-round { padding: 24px; border-top: 1px solid #111; text-align: center; }
+  .next-round-msg { font-size: 13px; color: #555; margin-bottom: 16px; }
+
+  .winner-page { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 40px; text-align: center; }
+  .winner-label { font-size: 11px; letter-spacing: 8px; color: #c0392b; text-transform: uppercase; margin-bottom: 24px; }
+  .winner-name { font-size: clamp(24px, 5vw, 56px); font-weight: bold; letter-spacing: -1px; line-height: 1.15; margin-bottom: 48px; }
+  .round-log { text-align: left; max-width: 400px; margin: 0 auto 48px; }
+  .round-log-header { font-size: 10px; letter-spacing: 3px; color: #2a2a2a; text-transform: uppercase; margin-bottom: 8px; margin-top: 20px; }
+  .round-log-row { display: flex; justify-content: space-between; padding: 5px 0; border-bottom: 1px solid #0e0e0e; font-size: 12px; }
+
+  .flex { display: flex; }
+  .gap8 { gap: 8px; }
+  .gap12 { gap: 12px; }
+  .items-center { align-items: center; }
+
+  #loading { display: flex; align-items: center; justify-content: center; min-height: 100vh; font-size: 12px; letter-spacing: 4px; color: #333; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+const DEFAULT_NAMES = [
+  "Dracula Simia","Scatshatter","Trashcanauts","I Give Up","Hantu Raya","Endless Spiral",
+  "Femtoscalar","Knuckle Boom","Swill Milk","Limbo is Hell","Larping Fascists",
+  "For All Sloth Kind","Capillary Fountain","Dollar Store Fascists","Battle Action","Moo Deng",
+  "Spooky Season","Draw Ring","Chiaroscuro","Thrashtactics","Time Wounds All Heels",
+  "Medulla Oblong Data","The Howas of Woa","Armatron","Mizongyi","Stare at the Sun",
+  "Denialest","Panpsychism","Prison Pocket","Heavy Metrics","Promethean Effort","Tchotchke",
+  "The Gout","Voidbanger","Good Enough","New Regrets","Soul Eviction","Dumpster Eagle",
+  "The Pulpit","Matryoshka","CMOS","Sissy Birds","Enuma Elish",
+  "Liquid Argon Time Projection Chamber","Extradimensional Friends","Arson Crafts",
+  "Tired Light","Art of the Kneel"
+];
+
+const COLORS = [
+  "#c0392b","#2980b9","#27ae60","#e67e22","#8e44ad","#16a085",
+  "#d35400","#2c3e50","#c0392b","#2980b9","#27ae60","#e67e22",
+  "#8e44ad","#16a085","#d35400","#2c3e50","#c0392b","#2980b9","#27ae60","#e67e22"
+];
+
+function vetoesFor(count) {
+  if (count > 30) return 4;
+  if (count > 20) return 3;
+  if (count > 10) return 2;
+  return 1;
+}
+
+function parseFile(text, filename) {
+  const ext = filename.split(".").pop().toLowerCase();
+  if (ext === "csv") {
+    return text.split("\n")
+      .map(l => l.split(",")[0].trim().replace(/^["']|["']$/g,"").trim())
+      .filter(Boolean).join("\n");
+  }
+  return text;
+}
+
+function escHtml(s) {
+  if (!s) return "";
+  return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+}
+
+function esc(s) {
+  return String(s).replace(/\\/g,"\\\\").replace(/'/g,"\\'");
+}
+
+// ── State ────────────────────────────────────────────────
+let S = {
+  screen: "setup",   // setup | game | winner
+  nameTab: "default", // default | upload
+  nameList: DEFAULT_NAMES.join("\n"),
+  playerCount: 3,
+  playerNames: Array.from({length:20}, (_,i) => `Player ${i+1}`),
+  // game
+  activeNames: [],
+  roundNum: 1,
+  roundVetoes: {},       // name -> {player, color}
+  playerVetoesLeft: {},  // id -> count
+  currentPlayerIdx: 0,
+  roundHistory: [],      // [{round, eliminated:[]}]
+  thisRoundEliminated: [],
+  winner: null,
+  vetoLog: [],
+};
+
+function render() {
+  const app = document.getElementById("app");
+  if (S.screen === "setup") { app.innerHTML = renderSetup(); bindSetup(); }
+  else if (S.screen === "game") { app.innerHTML = renderGame(); }
+  else if (S.screen === "winner") { app.innerHTML = renderWinner(); }
+}
+
+// ── Helpers ──────────────────────────────────────────────
+function players() {
+  return Array.from({length: S.playerCount}, (_,i) => ({
+    id: i+1,
+    name: S.playerNames[i] || `Player ${i+1}`,
+    color: COLORS[i],
+  }));
+}
+function currentPlayer() { return players()[S.currentPlayerIdx % S.playerCount]; }
+function remaining() { return S.activeNames.filter(n => !S.roundVetoes[n]); }
+function allVetoesUsed() { return players().every(p => (S.playerVetoesLeft[p.id] ?? 0) === 0); }
+function nameCount() { return S.nameList.split("\n").filter(n=>n.trim()).length; }
+
+// ── SETUP ────────────────────────────────────────────────
+function renderSetup() {
+  const isUpload = S.nameTab === "upload";
+  const ps = players();
+  const count = nameCount();
+
+  return `
+  <div class="page-center">
+    <div class="card">
+      <div class="label">Band Name</div>
+      <div class="title">Veto System</div>
+      <div class="sub">Played in rounds. Each round everyone gets vetoes based on how many names remain. Vetoed names are cut. Repeat until one survives.</div>
+      <div class="hint">30+ names → 4 vetoes &nbsp;·&nbsp; 20+ → 3 &nbsp;·&nbsp; 10+ → 2 &nbsp;·&nbsp; ≤10 → 1</div>
+
+      <div class="mb28">
+        <div class="section-label">How many band members?</div>
+        <div class="flex gap8 items-center mb16" style="flex-wrap:wrap">
+          ${[2,3,4,5].map(n=>`<button class="btn-count ${S.playerCount===n?'active':''}" onclick="setCount(${n})">${n}</button>`).join("")}
+          <input
+            type="number" min="6" max="20"
+            value="${S.playerCount >= 6 ? S.playerCount : ''}"
+            placeholder="6+"
+            onchange="setCountCustom(this.value)"
+            oninput="setCountCustom(this.value)"
+            style="background:#111;border:1px solid ${S.playerCount>=6?'#c0392b':'#2a2a2a'};color:${S.playerCount>=6?'#fff':'#555'};padding:10px 12px;font-family:'Courier New',monospace;font-size:16px;font-weight:bold;text-align:center;width:72px;outline:none;"
+          >
+        </div>
+        ${Array.from({length:S.playerCount}).map((_,i)=>`
+          <div class="player-row">
+            <span class="dot" style="width:8px;height:8px;background:${COLORS[i]}"></span>
+            <input class="inp" value="${escHtml(S.playerNames[i])}" oninput="setPlayerName(${i}, this.value)">
+          </div>`).join("")}
+      </div>
+
+      <div class="mb28">
+        <div class="section-label">Name list</div>
+        <div class="flex gap8 mb16">
+          <button class="btn-tab ${!isUpload?'active':''}" onclick="setNameTab('default')">Band Names</button>
+          <button class="btn-tab ${isUpload?'active':''}" onclick="setNameTab('upload')">Upload</button>
+        </div>
+        ${isUpload ? `
+          <div class="upload-zone" onclick="document.getElementById('fileup').click()">
+            <input type="file" id="fileup" accept=".txt,.csv" style="display:none" onchange="handleFile(this)">
+            Click to upload a file
+            <div class="upload-hint">.txt or .csv &nbsp;·&nbsp; one name per line</div>
+          </div>
+          ${count > 0 ? `<div class="name-count">${count} names loaded — switch to Default to review or edit</div>` : ""}
+        ` : `
+          <textarea class="inp" style="height:200px;resize:vertical;line-height:1.6" oninput="setNameList(this.value)" placeholder="One band name per line...">${escHtml(S.nameList)}</textarea>
+          <div class="name-count">${count} names</div>
+        `}
+      </div>
+
+      <button class="btn-primary" onclick="startGame()" ${count < 2 ? "disabled" : ""}>Start →</button>
+    </div>
+  </div>`;
+}
+
+function bindSetup() {}
+
+function setCount(n) { S.playerCount = n; render(); }
+function setCountCustom(val) {
+  const v = parseInt(val);
+  if (!isNaN(v) && v >= 6 && v <= 20) { S.playerCount = v; render(); }
+}
+function setPlayerName(i, val) { S.playerNames[i] = val; }
+function setNameTab(t) { S.nameTab = t; render(); }
+function setNameList(val) { S.nameList = val; document.querySelector(".name-count").textContent = nameCount() + " names"; }
+
+function handleFile(input) {
+  const file = input.files[0]; if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => { S.nameList = parseFile(e.target.result, file.name); S.nameTab = "default"; render(); };
+  reader.readAsText(file);
+}
+
+function startGame() {
+  const names = S.nameList.split("\n").map(n=>n.trim()).filter(Boolean);
+  if (names.length < 2) return;
+  const ps = players();
+  const initVetoes = {};
+  ps.forEach(p => { initVetoes[p.id] = vetoesFor(names.length); });
+  S.activeNames = names;
+  S.roundNum = 1;
+  S.roundVetoes = {};
+  S.playerVetoesLeft = initVetoes;
+  S.currentPlayerIdx = 0;
+  S.roundHistory = [];
+  S.thisRoundEliminated = [];
+  S.winner = null;
+  S.vetoLog = [];
+  S.screen = "game";
+  render();
+}
+
+// ── GAME ─────────────────────────────────────────────────
+function renderGame() {
+  const ps = players();
+  const cp = currentPlayer();
+  const rem = remaining();
+  const allDone = allVetoesUsed();
+  const vetoesThisRound = vetoesFor(S.activeNames.length);
+  const myVetoes = S.playerVetoesLeft[cp.id] ?? 0;
+
+  return `
+  <div>
+    <div class="header">
+      <div>
+        <div style="font-size:10px;letter-spacing:4px;color:#333;text-transform:uppercase;margin-bottom:3px">
+          Round ${S.roundNum} · ${rem.length} names remaining
+        </div>
+        <div style="font-size:16px;font-weight:bold">
+          ${allDone ? `Round ${S.roundNum} complete — ${S.thisRoundEliminated.length} eliminated` : `${escHtml(cp.name)}'s turn`}
+        </div>
+      </div>
+
+      <div class="players-status">
+        ${ps.map((p,i) => {
+          const left = S.playerVetoesLeft[p.id] ?? 0;
+          const isCurrent = i === S.currentPlayerIdx % S.playerCount && !allDone;
+          return `<div class="player-status" style="opacity:${left===0?0.25:1}">
+            <div style="font-size:10px;letter-spacing:1px;color:${isCurrent?p.color:'#3a3a3a'};text-transform:uppercase;font-weight:${isCurrent?'bold':'normal'}">
+              ${escHtml(p.name)}
+            </div>
+            <div class="player-dots">
+              ${Array.from({length:vetoesThisRound}).map((_,vi)=>`
+                <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${vi<left?p.color:'#1a1a1a'};border:1px solid ${vi<left?p.color:'#2a2a2a'}"></span>
+              `).join("")}
+            </div>
+          </div>`;
+        }).join("")}
+      </div>
+
+      <div class="flex gap8">
+        ${S.vetoLog.length > 0 && !allDone ? `<button class="btn-ghost" onclick="undoVeto()">↩ Undo</button>` : ""}
+        <button class="btn-ghost" onclick="resetGame()">Reset</button>
+      </div>
+    </div>
+
+    ${!allDone ? `
+    <div class="action-bar">
+      <div class="flex items-center gap12">
+        <span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${cp.color}"></span>
+        <span style="color:${cp.color};font-weight:bold;font-size:13px">${escHtml(cp.name)}</span>
+        <span style="color:#333;font-size:12px">— click a name to veto it</span>
+      </div>
+      <button class="btn-ghost" onclick="handlePass()">Pass</button>
+    </div>` : ""}
+
+    <div class="names-grid">
+      ${S.activeNames.map(name => {
+        const vetoInfo = S.roundVetoes[name];
+        const isVetoed = !!vetoInfo;
+        const canVeto = !isVetoed && !allDone && myVetoes > 0;
+        return `<div
+          class="name-cell ${isVetoed?'vetoed':''} ${canVeto?'':'locked'}"
+          style="border-left-color:${isVetoed?vetoInfo.color+'33':'transparent'}"
+          ${canVeto ? `onclick="doVeto('${esc(name)}')" onmouseenter="this.style.background='#110808';this.style.borderLeftColor='${cp.color}'" onmouseleave="this.style.background='#0d0d0d';this.style.borderLeftColor='transparent'"` : ""}
+        >
+          <div class="name-text ${isVetoed?'struck':''}">${escHtml(name)}</div>
+          ${isVetoed ? `<div class="veto-by" style="color:${vetoInfo.color}55">${escHtml(vetoInfo.player)}</div>` : ""}
+        </div>`;
+      }).join("")}
+    </div>
+
+    ${S.thisRoundEliminated.length > 0 ? `
+    <div class="veto-log">
+      <div style="font-size:10px;letter-spacing:3px;color:#2a2a2a;text-transform:uppercase">Round ${S.roundNum} cuts</div>
+      <div class="veto-chips">
+        ${S.thisRoundEliminated.map(e=>`
+          <div class="veto-chip" style="border:1px solid ${e.color}22">
+            <span style="text-decoration:line-through">${escHtml(e.name)}</span>
+            <span style="color:${e.color}77;margin-left:6px">${escHtml(e.player)}</span>
+          </div>`).join("")}
+      </div>
+    </div>` : ""}
+
+    ${allDone ? `
+    <div class="next-round">
+      <div class="next-round-msg">
+        All vetoes used. ${rem.length} name${rem.length!==1?"s":""} survive into Round ${S.roundNum+1}.
+      </div>
+      <button class="btn-primary" style="max-width:320px" onclick="endRound()">
+        ${rem.length===1?"Declare Winner →":"Next Round →"}
+      </button>
+    </div>` : ""}
+  </div>`;
+}
+
+function doVeto(name) {
+  const cp = currentPlayer();
+  if (S.roundVetoes[name]) return;
+  const myVetoes = S.playerVetoesLeft[cp.id] ?? 0;
+  if (myVetoes === 0) return;
+
+  S.roundVetoes[name] = { player: cp.name, color: cp.color };
+  S.playerVetoesLeft[cp.id] = myVetoes - 1;
+  S.vetoLog.push({ name, player: cp.name, color: cp.color, playerId: cp.id });
+  S.thisRoundEliminated.push({ name, player: cp.name, color: cp.color });
+
+  const rem = remaining();
+  if (rem.length === 1) { S.winner = rem[0]; S.screen = "winner"; render(); return; }
+
+  advancePlayer(S.playerVetoesLeft);
+  render();
+}
+
+function handlePass() { advancePlayer(S.playerVetoesLeft); render(); }
+
+function advancePlayer(vetoesLeft) {
+  const ps = players();
+  let next = (S.currentPlayerIdx + 1) % S.playerCount;
+  let checked = 0;
+  while ((vetoesLeft[ps[next % S.playerCount].id] ?? 0) === 0 && checked < S.playerCount) {
+    next = (next + 1) % S.playerCount;
+    checked++;
+  }
+  if (!ps.every(p => (vetoesLeft[p.id] ?? 0) === 0)) S.currentPlayerIdx = next;
+}
+
+function undoVeto() {
+  if (S.vetoLog.length === 0) return;
+  const last = S.vetoLog.pop();
+  delete S.roundVetoes[last.name];
+  S.playerVetoesLeft[last.playerId] = (S.playerVetoesLeft[last.playerId] ?? 0) + 1;
+  S.thisRoundEliminated = S.thisRoundEliminated.filter((_,i) => i !== S.thisRoundEliminated.length - 1);
+  S.currentPlayerIdx = (S.currentPlayerIdx - 1 + S.playerCount) % S.playerCount;
+  render();
+}
+
+function endRound() {
+  const survived = remaining();
+  if (survived.length === 1) { S.winner = survived[0]; S.screen = "winner"; render(); return; }
+  const newVetoes = vetoesFor(survived.length);
+  const initVetoes = {};
+  players().forEach(p => { initVetoes[p.id] = newVetoes; });
+  S.roundHistory.push({ round: S.roundNum, eliminated: [...S.thisRoundEliminated] });
+  S.activeNames = survived;
+  S.roundNum++;
+  S.roundVetoes = {};
+  S.playerVetoesLeft = initVetoes;
+  S.currentPlayerIdx = 0;
+  S.thisRoundEliminated = [];
+  S.vetoLog = [];
+  render();
+}
+
+function resetGame() { S.screen = "setup"; render(); }
+
+// ── WINNER ───────────────────────────────────────────────
+function renderWinner() {
+  const allRounds = [...S.roundHistory, { round: S.roundNum, eliminated: S.thisRoundEliminated }];
+  return `
+  <div class="winner-page">
+    <div style="max-width:580px;width:100%">
+      <div class="winner-label">Your Band Is Called</div>
+      <div class="winner-name">${escHtml(S.winner)}</div>
+      <div class="round-log">
+        ${allRounds.map(r => r.eliminated.length === 0 ? "" : `
+          <div class="round-log-header">Round ${r.round}</div>
+          ${r.eliminated.map(e=>`
+            <div class="round-log-row">
+              <span style="color:#2a2a2a;text-decoration:line-through">${escHtml(e.name)}</span>
+              <span style="color:${e.color}88;font-size:10px;letter-spacing:1px">${escHtml(e.player)}</span>
+            </div>`).join("")}
+        `).join("")}
+      </div>
+      <button class="btn-primary" style="width:auto;padding:12px 32px;background:transparent;color:#c0392b;border:2px solid #c0392b" onclick="resetGame()">
+        Play Again
+      </button>
+    </div>
+  </div>`;
+}
+
+render();
+</script>
+</body>
+</html>
